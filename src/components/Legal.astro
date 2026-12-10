@@ -1,0 +1,99 @@
+---
+/*
+ * Impressum or Datenschutz text, built from `src/company.ts`.
+ *
+ *   <Legal part="impressum" />
+ *   <Legal part="datenschutz" />
+ *
+ * Every empty required field renders as «[offen: …]», which the go-live
+ * check reports, so a page cannot go live half filled in. The text is a
+ * sound starting point under the Swiss DSG, not legal advice: the client
+ * confirms it before launch.
+ */
+import RichText from "@/components/RichText.astro";
+import { COMPANY, CREDIT, HOSTING, telHref } from "@/company.ts";
+
+interface Props {
+  part: "impressum" | "datenschutz";
+}
+
+const { part } = Astro.props;
+const c = COMPANY;
+const open = (label: string) => `[offen: ${label}]`;
+const v = (value: string, label: string) => value.trim() || open(label);
+const esc = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const address = `${esc(v(c.name, "Firmenname"))}<br />${esc(v(c.street, "Strasse"))}<br />${esc(v(c.postalCode, "PLZ"))} ${esc(v(c.city, "Ort"))}<br />${esc(c.country)}`;
+const email = c.email
+  ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`
+  : open("E-Mail");
+const phone = c.phone
+  ? `<a href="${telHref(c.phone)}">${esc(c.phone)}</a>`
+  : "";
+const contact = [phone, email].filter(Boolean).join("<br />");
+
+const impressum = [
+  ["Kontaktadresse", `${address}<br />${contact}`],
+  ["Vertretungsberechtigte Person", esc(v(c.representative, "Vertretung"))],
+  c.uid && ["Unternehmens-Identifikationsnummer (UID)", esc(c.uid)],
+  [
+    "Haftungsausschluss",
+    "Wir prüfen die Inhalte dieser Website sorgfältig, übernehmen aber keine Gewähr für ihre Richtigkeit, Vollständigkeit und Aktualität. Für die Inhalte verlinkter Websites sind deren Betreiber verantwortlich.",
+  ],
+  [
+    "Urheberrechte",
+    "Texte, Bilder und Grafiken auf dieser Website gehören uns oder den genannten Rechteinhabern. Jede Verwendung ausserhalb dieser Website braucht unsere schriftliche Zustimmung.",
+  ],
+  [
+    "Konzept, Design und Umsetzung",
+    `<a href="${CREDIT.url}" target="_blank" rel="noopener">${CREDIT.name}</a>`,
+  ],
+].filter(Boolean) as [string, string][];
+
+const datenschutz = [
+  [
+    "Verantwortlich",
+    `Verantwortlich für die Bearbeitung von Personendaten auf dieser Website ist:<br />${address}<br />${email}`,
+  ],
+  [
+    "Grundlage",
+    "Wir bearbeiten Personendaten nach dem Schweizer Bundesgesetz über den Datenschutz (DSG). Wir bearbeiten nur Daten, die für den jeweiligen Zweck nötig sind, und nur so lange, wie dieser Zweck es verlangt.",
+  ],
+  [
+    "Hosting und Server-Logs",
+    `Diese Website wird bei ${esc(HOSTING)} betrieben. Beim Aufruf einer Seite verarbeitet der Anbieter technisch nötige Daten wie IP-Adresse, Datum und Uhrzeit, aufgerufene Adresse und Browser, um die Website auszuliefern und vor Angriffen zu schützen. Dabei können Daten in die USA übermittelt werden; der Anbieter ist nach dem Swiss-U.S. Data Privacy Framework zertifiziert.`,
+  ],
+  c.contactForm && [
+    "Kontaktformular",
+    "Wenn Sie uns über das Formular schreiben, verwenden wir Ihre Angaben nur, um Ihre Anfrage zu beantworten. Die Nachricht wird uns per E-Mail zugestellt und nicht auf der Website gespeichert. Zum Schutz vor Spam prüft Cloudflare Turnstile, ob die Anfrage von einem Menschen stammt; dafür werden technische Merkmale Ihres Browsers verarbeitet, ohne Cookies zu Werbezwecken.",
+  ],
+  [
+    "Cookies und Analyse",
+    c.analytics
+      ? `Wir messen die Nutzung dieser Website mit ${esc(c.analytics)}. Dabei werden keine Cookies gesetzt und keine Profile über einzelne Besucherinnen und Besucher erstellt.`
+      : "Diese Website setzt keine Cookies zu Analyse- oder Werbezwecken und verwendet keine Tracking-Dienste.",
+  ],
+  [
+    "Ihre Rechte",
+    `Sie können jederzeit Auskunft über Ihre bei uns gespeicherten Personendaten verlangen und deren Berichtigung oder Löschung beantragen. Schreiben Sie dazu an ${email}. Sie haben zudem das Recht, sich beim Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB) zu beschweren.`,
+  ],
+  [
+    "Änderungen",
+    `Wir können diese Datenschutzerklärung anpassen. Es gilt die jeweils hier veröffentlichte Fassung. Stand: ${esc(v(c.privacyUpdated, "Datum"))}.`,
+  ],
+].filter(Boolean) as [string, string][];
+
+const rows = part === "impressum" ? impressum : datenschutz;
+---
+
+<RichText class="legal">
+  {
+    rows.map(([heading, html]) => (
+      <>
+        <h2 class="text-style-h5">{heading}</h2>
+        <p set:html={html} />
+      </>
+    ))
+  }
+</RichText>

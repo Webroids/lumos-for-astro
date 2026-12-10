@@ -1,0 +1,16 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/Section.astro";
+import Heading from "@/components/Heading.astro";
+import ContentWrapper from "@/components/ContentWrapper.astro";
+import Legal from "@/components/Legal.astro";
+---
+
+<Layout title="Impressum" description="Impressum: wer hinter dieser Website steht und wie Sie uns erreichen.">
+  <Section>
+    <ContentWrapper>
+      <Heading variant="h2" tag="h1">Impressum</Heading>
+      <Legal part="impressum" />
+    </ContentWrapper>
+  </Section>
+</Layout>
