@@ -1,0 +1,16 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import Section from "@/components/Section.astro";
+import Heading from "@/components/Heading.astro";
+import ContentWrapper from "@/components/ContentWrapper.astro";
+import Legal from "@/components/Legal.astro";
+---
+
+<Layout title="Datenschutz" description="Datenschutzerklärung: welche Daten diese Website bearbeitet, wozu und welche Rechte Sie haben.">
+  <Section>
+    <ContentWrapper>
+      <Heading variant="h2" tag="h1">Datenschutz</Heading>
+      <Legal part="datenschutz" />
+    </ContentWrapper>
+  </Section>
+</Layout>

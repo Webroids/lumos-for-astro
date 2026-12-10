@@ -12,7 +12,11 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "setup": "node scripts/setup.mjs",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "golive": "astro build && node scripts/golive-check.mjs",
+    "deploy": "npm run golive && wrangler deploy"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.10",
@@ -24,5 +28,13 @@
     "prettier": "^3.9.6",
     "prettier-plugin-astro": "^0.14.1",
     "wrangler": "^4.123.0"
+  },
+  "golive": {
+    "ignore": [
+      "/example-components"
+    ],
+    "dynamic": [
+      "/api/kontakt"
+    ]
   }
 }

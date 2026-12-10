@@ -27,6 +27,10 @@ import { SITE_NAME } from "@/consts.ts";
           SITE_NAME
         }
       </p>
+      <ul class="footer_legal text-style-small">
+        <li><a class="footer_link" href="/impressum">Impressum</a></li>
+        <li><a class="footer_link" href="/datenschutz">Datenschutz</a></li>
+      </ul>
     </div>
   </div>
 </footer>
@@ -104,8 +108,21 @@ import { SITE_NAME } from "@/consts.ts";
     }
 
     .footer_bottom {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2) var(--space-6);
       padding-top: var(--space-4);
       border-top: var(--border-width) solid var(--border);
+    }
+
+    .footer_legal {
+      display: flex;
+      gap: var(--space-4);
+      margin: 0;
+      padding: 0;
+      list-style: none;
     }
 
     .footer_copyright {
