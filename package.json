@@ -27,7 +27,7 @@
   "devDependencies": {
     "prettier": "^3.9.6",
     "prettier-plugin-astro": "^0.14.1",
-    "wrangler": "^4.123.0"
+    "wrangler": "^4.173.0"
   },
   "golive": {
     "ignore": [
