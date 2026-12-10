@@ -146,7 +146,7 @@ export async function handleContact(
 
   const emailField = options.emailField ?? "email";
   const required = new Set(options.required ?? []);
-  const limits = { nachricht: 5000, ...options.limits };
+  const limits: Record<string, number> = { nachricht: 5000, ...options.limits };
   const values: Record<string, string> = {};
   const missing: string[] = [];
   for (const [field, label] of Object.entries(options.fields)) {
