@@ -17,8 +17,12 @@
  * - a footer without a link to the Impressum and to the Datenschutz page
  * - tel: links that are not «tel:+41…» digits, mailto: links without a
  *   valid address
- * - pages on a preview domain without noindex, and the opposite: a
- *   production page with noindex that the sitemap still lists
+ * - noindex that does not fit the target: the target is read from the active
+ *   routes in wrangler.jsonc (or --live, --preview, --production). A preview
+ *   host (*.workers.dev, *.pages.dev, *.webroids.com, vorschau.…) needs
+ *   noindex on every page; production must not have noindex everywhere,
+ *   noindex pages in the sitemap, «X-Robots-Tag: noindex» in _headers or
+ *   «Disallow: /» in robots.txt
  * - not exactly one h1 per page
  * - with --live: external links answering 4xx/5xx or not at all, a preview
  *   URL without noindex, PageSpeed performance under 50
@@ -48,7 +52,7 @@ const has = (name) => argv.includes(name);
 
 if (has("--help") || has("-h")) {
   console.log(
-    "Usage: node scripts/golive-check.mjs [--dir dist] [--live https://www.kunde.ch] [--preview]",
+    "Usage: node scripts/golive-check.mjs [--dir dist] [--live https://www.kunde.ch] [--preview | --production]",
   );
   process.exit(0);
 }
@@ -70,6 +74,7 @@ const DYNAMIC = new Set(
 );
 const PREVIEW_HOSTS = [
   /\.workers\.dev$/,
+  /\.webroids\.com$/,
   /\.pages\.dev$/,
   /\.vercel\.app$/,
   /\.netlify\.app$/,
@@ -264,6 +269,32 @@ for (const { root } of pages.values()) {
   } catch {}
 }
 
+/* Where this build goes: the active routes in wrangler.jsonc, else the
+ * Worker's workers.dev host, else the canonical host. A preview target
+ * needs noindex everywhere; a production target must not hide itself. */
+function deployHosts() {
+  if (LIVE) return [new URL(LIVE).hostname];
+  for (const file of ["wrangler.jsonc", "wrangler.json", "wrangler.toml"]) {
+    if (!existsSync(file)) continue;
+    const src = readFileSync(file, "utf8")
+      .split("\n")
+      .filter((line) => !/^\s*(\/\/|#)/.test(line))
+      .join("\n");
+    const hosts = [...src.matchAll(/pattern"?\s*[:=]\s*"([^"/*]+)/g)].map((m) => m[1]);
+    if (hosts.length) return hosts;
+    if (/workers_dev"?\s*[:=]\s*false/.test(src)) break;
+    return ["workers.dev"];
+  }
+  return canonicalHost ? [canonicalHost] : [];
+}
+const targets = deployHosts();
+const PREVIEW = has("--production")
+  ? false
+  : has("--preview") ||
+    (targets.length > 0 && targets.every((h) => h === "workers.dev" || isPreviewHost(h)));
+const targetLabel = `${targets.join(", ") || "unknown host"} (${PREVIEW ? "preview" : "production"})`;
+let noindexPages = 0;
+
 const add = (map, route, message) => {
   if (!map.has(route)) map.set(route, []);
   if (!map.get(route).includes(message)) map.get(route).push(message);
@@ -438,17 +469,26 @@ for (const [route, { root, ids }] of pages) {
     host = canonical ? new URL(canonical).hostname : null;
   } catch {}
   if (!canonical && route !== "/404") warn("no canonical link");
-  const preview = has("--preview") || (host && isPreviewHost(host));
-  if (preview && !noindex)
-    error(`preview domain (${host ?? "--preview"}) without noindex`);
-  if (!preview && noindex && sitemapRoutes.has(route))
+  if (noindex) noindexPages++;
+  if (PREVIEW && !noindex) error(`preview target without noindex`);
+  if (!PREVIEW && noindex && sitemapRoutes.has(route))
     error("noindex, but listed in the sitemap");
+}
+
+const checkedRoutes = [...pages.keys()].filter((r) => !ignored(r));
+if (!PREVIEW && checkedRoutes.length > 1 && noindexPages >= checkedRoutes.length - 1)
+  add(errors, "noindex", `every page has noindex, but the target is production: preview mode still on?`);
+for (const file of [join(ROOT, "_headers"), "public/_headers"]) {
+  if (PREVIEW || !existsSync(file)) continue;
+  if (/x-robots-tag:\s*[^\n]*noindex/i.test(readFileSync(file, "utf8")))
+    add(errors, "noindex", `${file} sends «X-Robots-Tag: noindex» to a production target`);
+  break;
 }
 
 /* ---------- robots.txt ---------- */
 
 const robotsFile = join(ROOT, "robots.txt");
-if (existsSync(robotsFile) && canonicalHost && !isPreviewHost(canonicalHost)) {
+if (existsSync(robotsFile) && !PREVIEW) {
   const lines = readFileSync(robotsFile, "utf8").split("\n").map(clean);
   let star = false;
   for (const line of lines) {
@@ -584,10 +624,11 @@ for (const route of routes) {
   for (const m of warnings.get(route) ?? []) console.log(`  ${paint("33", "!")} ${m}`);
 }
 
-const checked = [...pages.keys()].filter((r) => !ignored(r)).length;
+const checked = checkedRoutes.length;
 const nErr = count(errors);
 const nWarn = count(warnings);
 console.log(liveSummary);
+console.log(`Target: ${targetLabel}. Override with --preview or --production.`);
 console.log(
   nErr
     ? paint("31", `✗ Not ready: ${nErr} error${nErr === 1 ? "" : "s"}${nWarn ? `, ${nWarn} warning${nWarn === 1 ? "" : "s"}` : ""} in ${checked} pages (${ROOT}).`)

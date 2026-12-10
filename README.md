@@ -92,7 +92,12 @@ ab. Mit `PSI_KEY` in der Umgebung gilt das höhere Kontingent von Google.
 Einstellungen in `package.json` unter `"golive"`: `ignore` (Pfade, die nicht
 geprüft werden, etwa der Styleguide), `previewHosts` (weitere
 Vorschau-Domains), `dynamic` (Routen des Workers, etwa `/api/kontakt`), `dir`
-(Build-Ordner). Ein Element mit `data-golive-ignore` wird samt Inhalt
+(Build-Ordner). Ob das Ziel eine Vorschau oder die Produktion ist, liest der
+Prüfer aus den aktiven `routes` in `wrangler.jsonc` (`*.webroids.com`,
+`*.workers.dev` und `vorschau.…` gelten als Vorschau); `--preview` oder
+`--production` übersteuern das. Eine Vorschau braucht überall `noindex`, die
+Produktion darf sich nicht verstecken (`noindex` überall, `X-Robots-Tag` in
+`_headers`, `Disallow: /`). Ein Element mit `data-golive-ignore` wird samt Inhalt
 übersprungen. Das Skript hat keine Abhängigkeiten und läuft auch in älteren
 Kundensites: `scripts/golive-check.mjs` kopieren.
 

@@ -28,7 +28,7 @@ export const COMPANY = {
 };
 
 /** Who built the site, credited in the Impressum. */
-export const CREDIT = { name: "Webroids", url: "https://www.webroids.ch" };
+export const CREDIT = { name: "Webroids", url: "https://www.webroids.com" };
 
 /** Where the site is hosted. Named in the Datenschutz page. */
 export const HOSTING =
